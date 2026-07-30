@@ -1,0 +1,1259 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Криптограмма — Игра в слова</title>
+  <style>
+    :root {
+      --bg-color: #0f172a;
+      --card-bg: #1e293b;
+      --tile-bg: #334155;
+      --tile-border: #475569;
+      --tile-active: #6366f1;
+      --tile-match: #4338ca;
+      --tile-correct: #059669;
+      --text-color: #f8fafc;
+      --subtext-color: #94a3b8;
+      --accent-color: #818cf8;
+      --danger-color: #ef4444;
+      --gold-color: #fbbf24;
+      --blue-btn: #2563eb;
+      --green-btn: #16a34a;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg-color);
+      color: var(--text-color);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 15px;
+    }
+
+    header {
+      width: 100%;
+      max-width: 750px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding-bottom: 15px;
+      border-bottom: 2px solid var(--card-bg);
+    }
+
+    .header-left h1 {
+      font-size: 1.4rem;
+      letter-spacing: 2px;
+      color: var(--accent-color);
+      text-transform: uppercase;
+    }
+
+    .header-nav {
+      display: flex;
+      gap: 8px;
+    }
+
+    .nav-btn {
+      background: var(--card-bg);
+      border: 1px solid var(--tile-border);
+      color: var(--text-color);
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.2s ease;
+    }
+
+    .nav-btn:hover {
+      background: var(--tile-bg);
+      border-color: var(--accent-color);
+      color: #fff;
+    }
+
+    .status-bar {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .badge {
+      font-size: 0.85rem;
+      font-weight: 700;
+      background: var(--card-bg);
+      padding: 6px 12px;
+      border-radius: 20px;
+      color: var(--subtext-color);
+      border: 1px solid var(--tile-border);
+    }
+
+    .badge.errors {
+      color: var(--danger-color);
+      border-color: rgba(239, 68, 68, 0.4);
+    }
+
+    /* Игровое поле */
+    .game-container {
+      width: 100%;
+      max-width: 750px;
+      margin: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 25px;
+      align-items: center;
+    }
+
+    .crypto-word {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      flex-wrap: wrap;
+      padding: 10px;
+    }
+
+    .word-block {
+      display: flex;
+      gap: 6px;
+      margin: 2px 4px;
+    }
+
+    .tile-wrapper {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .tile {
+      width: 42px;
+      height: 52px;
+      background: var(--tile-bg);
+      border: 2px solid var(--tile-border);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: var(--text-color);
+      cursor: pointer;
+      transition: transform 0.1s, border-color 0.2s, background-color 0.2s;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3);
+    }
+
+    .tile:hover {
+      border-color: var(--accent-color);
+    }
+
+    .tile.selected {
+      background-color: var(--tile-active);
+      border-color: #ffffff;
+      transform: scale(1.08);
+      box-shadow: 0 0 12px rgba(99, 102, 241, 0.7);
+    }
+
+    .tile.matching {
+      background-color: var(--tile-match);
+      border-color: var(--accent-color);
+    }
+
+    .tile.correct {
+      background-color: var(--tile-correct);
+      border-color: #10b981;
+    }
+
+    .tile.correct.selected {
+      border-color: #ffffff;
+      box-shadow: 0 0 14px rgba(16, 185, 129, 0.9);
+      transform: scale(1.08);
+    }
+
+    .tile.error-shake {
+      animation: shake 0.4s ease-in-out;
+      border-color: var(--danger-color) !important;
+      background-color: rgba(239, 68, 68, 0.3) !important;
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-6px); }
+      40%, 80% { transform: translateX(6px); }
+    }
+
+    .cipher-code {
+      margin-top: 6px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--subtext-color);
+    }
+
+    /* Блок клавиатуры и подсказки */
+    .keyboard-wrapper {
+      width: 100%;
+      max-width: 650px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .keyboard-header {
+      display: flex;
+      justify-content: flex-end;
+      width: 100%;
+    }
+
+    .hint-btn {
+      background: var(--card-bg);
+      border: 1px solid var(--gold-color);
+      color: var(--gold-color);
+      padding: 7px 16px;
+      border-radius: 20px;
+      font-weight: 700;
+      font-size: 0.95rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.2s ease;
+      box-shadow: 0 2px 8px rgba(251, 191, 36, 0.15);
+    }
+
+    .hint-btn:hover:not(:disabled) {
+      background: rgba(251, 191, 36, 0.15);
+      transform: translateY(-1px);
+    }
+
+    .hint-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+      border-color: var(--tile-border);
+      color: var(--subtext-color);
+      box-shadow: none;
+    }
+
+    .keyboard {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .kb-row {
+      display: flex;
+      justify-content: center;
+      gap: 5px;
+    }
+
+    .key {
+      background: var(--card-bg);
+      border: 1px solid var(--tile-border);
+      color: var(--subtext-color);
+      border-radius: 6px;
+      padding: 12px 0;
+      flex: 1;
+      max-width: 44px;
+      text-align: center;
+      font-size: 1.1rem;
+      font-weight: 600;
+      transition: all 0.15s ease;
+      opacity: 0.25;
+      cursor: not-allowed;
+      pointer-events: none;
+    }
+
+    .key.in-word {
+      opacity: 1;
+      color: #ffffff;
+      border-color: var(--accent-color);
+      background: rgba(99, 102, 241, 0.25);
+      box-shadow: 0 0 8px rgba(129, 140, 248, 0.3);
+      cursor: pointer;
+      pointer-events: auto;
+    }
+
+    .key.in-word:active {
+      transform: scale(0.92);
+      background: var(--tile-active);
+    }
+
+    .key.correct {
+      opacity: 1;
+      color: #ffffff;
+      border-color: #10b981;
+      background: rgba(16, 185, 129, 0.35);
+      box-shadow: 0 0 10px rgba(16, 185, 129, 0.4);
+      cursor: pointer;
+      pointer-events: auto;
+    }
+
+    .key.nav-key {
+      opacity: 1;
+      background: #334155;
+      font-size: 1.3rem;
+      color: var(--accent-color);
+      font-weight: bold;
+      border-color: var(--tile-border);
+      cursor: pointer;
+      pointer-events: auto;
+    }
+
+    /* МОДАЛЬНЫЕ ОКНА */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.88);
+      backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+      z-index: 100;
+      padding: 15px;
+    }
+
+    .modal-overlay.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal-card {
+      background: var(--card-bg);
+      border: 2px solid var(--tile-border);
+      padding: 24px;
+      border-radius: 20px;
+      width: 100%;
+      max-width: 440px;
+      max-height: 90vh;
+      overflow-y: auto;
+      box-shadow: 0 20px 30px rgba(0, 0, 0, 0.6);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .modal-title {
+      font-size: 1.6rem;
+      font-weight: 800;
+      text-align: center;
+      color: var(--text-color);
+    }
+
+    .modal-subtitle {
+      font-size: 0.9rem;
+      color: var(--subtext-color);
+      text-align: center;
+      margin-top: -10px;
+    }
+
+    /* Кнопки */
+    .btn-action {
+      background: var(--green-btn);
+      color: white;
+      border: none;
+      padding: 12px;
+      font-size: 1rem;
+      font-weight: 700;
+      border-radius: 12px;
+      cursor: pointer;
+      text-align: center;
+      transition: opacity 0.2s, transform 0.1s;
+      width: 100%;
+    }
+
+    .btn-action:hover { opacity: 0.9; }
+    .btn-action:active { transform: scale(0.98); }
+
+    .btn-secondary {
+      background: var(--tile-bg);
+      color: var(--subtext-color);
+      border: 1px solid var(--tile-border);
+      padding: 12px;
+      font-size: 1rem;
+      font-weight: 700;
+      border-radius: 12px;
+      cursor: pointer;
+      text-align: center;
+      width: 100%;
+      transition: all 0.2s;
+    }
+
+    .btn-secondary:hover {
+      background: var(--tile-border);
+      color: #fff;
+    }
+
+    .btn-blue {
+      background: var(--blue-btn);
+      color: white;
+      border: none;
+      padding: 12px;
+      font-size: 1rem;
+      font-weight: 700;
+      border-radius: 12px;
+      cursor: pointer;
+      text-align: center;
+      width: 100%;
+      transition: opacity 0.2s;
+    }
+
+    .btn-blue:hover { opacity: 0.9; }
+
+    /* ПРАВИЛА */
+    .rules-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      color: #cbd5e1;
+      font-size: 0.95rem;
+      line-height: 1.4;
+    }
+
+    .rules-list li {
+      position: relative;
+      padding-left: 20px;
+    }
+
+    .rules-list li::before {
+      content: "•";
+      position: absolute;
+      left: 0;
+      color: var(--accent-color);
+      font-size: 1.3rem;
+      line-height: 1;
+    }
+
+    .rules-list strong {
+      color: #fff;
+    }
+
+    /* МЕНЮ УРОВНЕЙ */
+    .levels-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 10px;
+      margin: 10px 0;
+      max-height: 280px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .level-card {
+      background: var(--tile-bg);
+      border: 1px solid var(--tile-border);
+      border-radius: 10px;
+      aspect-ratio: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--subtext-color);
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .level-card.active {
+      border: 2px solid #38bdf8;
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.4);
+    }
+
+    .level-card.completed {
+      background: var(--green-btn);
+      border-color: #10b981;
+      color: #ffffff;
+    }
+
+    .level-card.locked {
+      opacity: 0.35;
+      cursor: not-allowed;
+      pointer-events: none;
+      background: var(--card-bg);
+      border-color: var(--tile-border);
+    }
+
+    /* ЗВЕЗДЫ */
+    .stars-display {
+      font-size: 2.2rem;
+      margin: -5px 0 5px 0;
+      letter-spacing: 4px;
+    }
+    .star-active { color: var(--gold-color); }
+    .star-inactive { color: var(--tile-border); }
+
+    /* МАГАЗИН */
+    .shop-balance {
+      background: rgba(251, 191, 36, 0.1);
+      border: 1px solid rgba(251, 191, 36, 0.3);
+      padding: 12px;
+      border-radius: 12px;
+      text-align: center;
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--gold-color);
+    }
+
+    .shop-section-title {
+      text-align: center;
+      font-size: 0.8rem;
+      letter-spacing: 2px;
+      color: var(--subtext-color);
+      text-transform: uppercase;
+      margin-top: 5px;
+    }
+
+    .shop-offers {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .shop-item-btn {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-size: 1rem;
+      font-weight: 700;
+      padding: 12px;
+      border-radius: 12px;
+      border: none;
+      cursor: pointer;
+      transition: opacity 0.2s, transform 0.1s;
+    }
+
+    .shop-item-btn:active { transform: scale(0.98); }
+    .shop-item-btn.green { background: var(--green-btn); color: white; }
+    .shop-item-btn.blue { background: var(--blue-btn); color: white; }
+
+    .badge-tag {
+      position: absolute;
+      top: -8px;
+      right: 12px;
+      font-size: 0.65rem;
+      font-weight: 900;
+      padding: 2px 8px;
+      border-radius: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+    }
+
+    .badge-tag.sale { background: #ef4444; color: white; }
+    .badge-tag.hit { background: #f59e0b; color: black; }
+
+    .toast {
+      position: fixed;
+      bottom: 25px;
+      background: #10b981;
+      color: white;
+      padding: 10px 20px;
+      border-radius: 20px;
+      font-weight: 700;
+      font-size: 0.95rem;
+      box-shadow: 0 10px 20px rgba(0,0,0,0.4);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s ease;
+      z-index: 200;
+    }
+
+    .toast.active { opacity: 1; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="header-left">
+      <h1>Криптограмма</h1>
+    </div>
+
+    <div class="header-nav">
+      <button class="nav-btn" id="btn-open-rules">❓ Правила</button>
+      <button class="nav-btn" id="btn-open-levels">☰ Уровни</button>
+      <button class="nav-btn" id="btn-open-shop">🛒 Магазин</button>
+    </div>
+
+    <div class="status-bar">
+      <div class="badge" id="level-indicator">Уровень 1/10</div>
+      <div class="badge errors" id="errors-indicator">Ошибки: 0 / 3</div>
+    </div>
+  </header>
+
+  <main class="game-container">
+    <div class="crypto-word" id="crypto-word"></div>
+
+    <div class="keyboard-wrapper">
+      <div class="keyboard-header">
+        <button class="hint-btn" id="hint-btn">💡 3</button>
+      </div>
+      <div class="keyboard" id="keyboard"></div>
+    </div>
+  </main>
+
+  <!-- 1. МОДАЛЬНОЕ ОКНО: ПРАВИЛА -->
+  <div class="modal-overlay" id="modal-rules">
+    <div class="modal-card">
+      <h2 class="modal-title" style="color: var(--accent-color);">Как играть</h2>
+      
+      <ul class="rules-list">
+        <li>Каждая буква заменена <strong>числом</strong>. Одинаковые числа — одинаковые буквы.</li>
+        <li>Нажмите на пропуск, затем на букву. Если угадали — заполнятся <strong>все</strong> такие же ячейки.</li>
+        <li><strong>Серые клавиши</strong> — буквы, которых нет в этой фразе.</li>
+        <li>Можно сделать <strong>3 ошибки</strong>. Не знаете букву — нажмите 💡 <strong>подсказку</strong>.</li>
+        <li>Разгадайте всю <strong>фразу</strong>, чтобы пройти уровень!</li>
+      </ul>
+
+      <button class="btn-action" id="btn-close-rules">Понятно</button>
+    </div>
+  </div>
+
+  <!-- 2. МОДАЛЬНОЕ ОКНО: МЕНЮ УРОВНЕЙ -->
+  <div class="modal-overlay" id="modal-levels">
+    <div class="modal-card">
+      <h2 class="modal-title">Криптограмма</h2>
+      <div class="modal-subtitle" id="levels-subtitle">Выбор уровня</div>
+
+      <div class="levels-grid" id="levels-grid"></div>
+
+      <button class="btn-blue" id="btn-levels-to-shop">🛒 Магазин</button>
+      <button class="btn-secondary" id="btn-close-levels">Закрыть</button>
+    </div>
+  </div>
+
+  <!-- 3. МОДАЛЬНОЕ ОКНО: МАГАЗИН -->
+  <div class="modal-overlay" id="modal-shop">
+    <div class="modal-card">
+      <h2 class="modal-title" style="color: var(--gold-color);">Подсказки</h2>
+      
+      <div class="shop-balance" id="shop-balance-box">
+        У вас: <span id="shop-hints-val">3</span> 💡
+      </div>
+
+      <!-- Вариант меню ДО покупки безлимита -->
+      <div id="shop-normal-content" style="display: flex; flex-direction: column; gap: 12px;">
+        <button class="shop-item-btn blue" id="shop-watch-ad">
+          Смотреть рекламу · +3 💡
+        </button>
+
+        <div class="shop-section-title">Купить</div>
+
+        <div class="shop-offers">
+          <button class="shop-item-btn green" onclick="buyHints(10)">
+            10 подсказок 💡 · 59 ₽
+          </button>
+
+          <button class="shop-item-btn green" onclick="buyHints(30)">
+            <span class="badge-tag sale">Выгодно</span>
+            30 подсказок 💡 · 149 ₽
+          </button>
+
+          <button class="shop-item-btn blue" onclick="buyUnlimitedHints()">
+            <span class="badge-tag hit">Хит</span>
+            Безлимит подсказок · 399 ₽
+          </button>
+
+          <button class="shop-item-btn blue" onclick="buyRemoveAds()">
+            Убрать рекламу · 199 ₽
+          </button>
+        </div>
+      </div>
+
+      <!-- Вариант меню ПОСЛЕ покупки безлимита -->
+      <div id="shop-unlimited-content" style="display: none; text-align: center; margin: 10px 0;">
+        <p style="color: var(--subtext-color); font-size: 1rem; font-weight: 600;">
+          Безлимит подсказок активен ✓
+        </p>
+      </div>
+
+      <button class="btn-secondary" id="btn-close-shop">Закрыть</button>
+    </div>
+  </div>
+
+  <!-- 4. МОДАЛЬНОЕ ОКНО ПОБЕДЫ / ПОРАЖЕНИЯ -->
+  <div class="modal-overlay" id="modal-gameover">
+    <div class="modal-card" style="text-align: center;">
+      <h2 class="modal-title" id="gameover-title">Разгадано!</h2>
+      <div class="stars-display" id="gameover-stars"></div>
+      <p id="gameover-desc" style="color: var(--subtext-color); font-size: 1.05rem; font-weight: 700; margin-bottom: 5px;"></p>
+      
+      <div style="display: flex; flex-direction: column; gap: 10px; width: 100%;">
+        <button class="btn-action" id="btn-gameover-action">Дальше</button>
+        <button class="btn-secondary" id="btn-gameover-levels">Уровни</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast">Покупка успешна!</div>
+
+  <script>
+    // 10 Уровней (с 6-го уровня фразы)
+    const LEVELS = [
+      { id: 1, word: "ГОЛОВОЛОМКА", revealCount: 2 },
+      { id: 2, word: "ШИФРОВАНИЕ", revealCount: 2 },
+      { id: 3, word: "ПРИКЛЮЧЕНИЕ", revealCount: 3 },
+      { id: 4, word: "АЛГОРИТМ", revealCount: 2 },
+      { id: 5, word: "ПРОГРАММИРОВАНИЕ", revealCount: 3 },
+      { id: 6, word: "ЗНАНИЕ ЭТО СИЛА", revealCount: 3 },
+      { id: 7, word: "ВЕК ЖИВИ ВЕК УЧИСЬ", revealCount: 3 },
+      { id: 8, word: "ЛУЧШЕ ПОЗДНО ЧЕМ НИКОГДА", revealCount: 4 },
+      { id: 9, word: "ТИШЕ ЕДЕШЬ ДАЛЬШЕ БУДЕШЬ", revealCount: 4 },
+      { id: 10, word: "СЕМЬ РАЗ ОТМЕРЬ", revealCount: 3 }
+    ];
+
+    const ALPHABET = ["А","Б","В","Г","Д","Е","Ж","З","И","Й","К","Л","М","Н","О","П","Р","С","Т","У","Ф","Х","Ц","Ч","Ш","Щ","Ъ","Ы","Ь","Э","Ю","Я"];
+    const MAX_MISTAKES = 3;
+
+    let currentLevelIdx = 0;
+    let completedLevels = new Set();
+    let currentWord = "";
+    let cipherMap = {};        
+    let userGuesses = {};      
+    let revealedCodes = new Set();
+    let selectedTileIndex = 0;
+    let mistakes = 0;
+
+    // Подсказки
+    let hintsCount = 3;
+    let isUnlimitedHints = false;
+
+    // Навигация между модальными окнами
+    let returnModalFromLevels = null;
+
+    // DOM Элементы
+    const wordEl = document.getElementById('crypto-word');
+    const keyboardEl = document.getElementById('keyboard');
+    const levelIndicator = document.getElementById('level-indicator');
+    const errorsIndicator = document.getElementById('errors-indicator');
+    const hintBtn = document.getElementById('hint-btn');
+
+    // Модалки
+    const modalRules = document.getElementById('modal-rules');
+    const modalLevels = document.getElementById('modal-levels');
+    const modalShop = document.getElementById('modal-shop');
+    const modalGameOver = document.getElementById('modal-gameover');
+
+    function initGame() {
+      renderKeyboard();
+      loadLevel(currentLevelIdx);
+
+      // Навигация из шапки
+      document.getElementById('btn-open-rules').addEventListener('click', () => openModal(modalRules));
+      document.getElementById('btn-open-levels').addEventListener('click', () => {
+        returnModalFromLevels = null; // При открытии из шапки возвращаться никуда не надо
+        renderLevelsGrid(); 
+        openModal(modalLevels); 
+      });
+      document.getElementById('btn-open-shop').addEventListener('click', () => { renderShopUI(); openModal(modalShop); });
+
+      // Закрытие модалок
+      document.getElementById('btn-close-rules').addEventListener('click', () => closeModal(modalRules));
+      document.getElementById('btn-close-shop').addEventListener('click', () => closeModal(modalShop));
+
+      // Кнопка "Закрыть" в меню уровней (возвращает назад на экран результата, если он был открыт)
+      document.getElementById('btn-close-levels').addEventListener('click', () => {
+        closeModal(modalLevels);
+        if (returnModalFromLevels) {
+          openModal(returnModalFromLevels);
+          returnModalFromLevels = null;
+        }
+      });
+
+      // Переход из "Уровни" в "Магазин"
+      document.getElementById('btn-levels-to-shop').addEventListener('click', () => {
+        closeModal(modalLevels);
+        renderShopUI();
+        openModal(modalShop);
+      });
+
+      // Нажатие на "Уровни" из экрана победы / поражения
+      document.getElementById('btn-gameover-levels').addEventListener('click', () => {
+        returnModalFromLevels = modalGameOver; // Запоминаем экран результата
+        closeModal(modalGameOver);
+        renderLevelsGrid();
+        openModal(modalLevels);
+      });
+
+      // Реклама
+      document.getElementById('shop-watch-ad').addEventListener('click', () => {
+        addHints(3);
+        showToast("Просмотр рекламы: +3 💡");
+      });
+
+      hintBtn.addEventListener('click', useHint);
+      window.addEventListener('keydown', handlePhysicalKey);
+    }
+
+    function openModal(modalEl) { modalEl.classList.add('active'); }
+    function closeModal(modalEl) { modalEl.classList.remove('active'); }
+
+    function loadLevel(idx) {
+      currentLevelIdx = idx;
+      mistakes = 0;
+      revealedCodes.clear();
+      
+      const level = LEVELS[idx];
+      currentWord = level.word.replace(/Ё/g, 'Е');
+
+      generateCipherMap(currentWord);
+      setupRevealedLetters(level.revealCount);
+
+      selectedTileIndex = getFirstUnrevealedIndex();
+
+      updateMistakesUI();
+      updateHintUI();
+      renderWord();
+      updateKeyboardUI();
+    }
+
+    function generateCipherMap(word) {
+      cipherMap = {};
+      userGuesses = {};
+
+      const uniqueLetters = [...new Set(word.replace(/\s+/g, '').split(''))];
+      const numbers = Array.from({length: 99}, (_, i) => i + 1).sort(() => Math.random() - 0.5);
+
+      uniqueLetters.forEach((letter, i) => {
+        const code = numbers[i];
+        cipherMap[letter] = code;
+        userGuesses[code] = '';
+      });
+    }
+
+    function setupRevealedLetters(count) {
+      const cleanLetters = [...new Set(currentWord.replace(/\s+/g, '').split(''))];
+      const shuffled = cleanLetters.sort(() => Math.random() - 0.5);
+      const toReveal = shuffled.slice(0, count);
+
+      toReveal.forEach(letter => {
+        const code = cipherMap[letter];
+        revealedCodes.add(code);
+        userGuesses[code] = letter;
+      });
+    }
+
+    function getFirstUnrevealedIndex() {
+      for (let i = 0; i < currentWord.length; i++) {
+        if (currentWord[i] === ' ') continue;
+        const code = cipherMap[currentWord[i]];
+        if (userGuesses[code] !== currentWord[i]) return i;
+      }
+      return 0;
+    }
+
+    function renderWord() {
+      wordEl.innerHTML = '';
+
+      const words = currentWord.split(' ');
+      let charIndex = 0;
+
+      words.forEach((wordStr, wIdx) => {
+        const wordBlock = document.createElement('div');
+        wordBlock.className = 'word-block';
+
+        for (let i = 0; i < wordStr.length; i++) {
+          const currentIndex = charIndex;
+          const letter = wordStr[i];
+          const code = cipherMap[letter];
+          const guess = userGuesses[code] || '';
+          const isCorrect = (guess === letter);
+
+          const wrapper = document.createElement('div');
+          wrapper.className = 'tile-wrapper';
+
+          const tile = document.createElement('div');
+          tile.className = 'tile';
+          tile.dataset.index = currentIndex;
+          tile.dataset.code = code;
+          tile.textContent = guess;
+
+          if (isCorrect) tile.classList.add('correct');
+
+          tile.addEventListener('click', () => {
+            selectedTileIndex = currentIndex;
+            updateTilesSelection();
+          });
+
+          const codeSpan = document.createElement('span');
+          codeSpan.className = 'cipher-code';
+          codeSpan.textContent = code;
+
+          wrapper.appendChild(tile);
+          wrapper.appendChild(codeSpan);
+          wordBlock.appendChild(wrapper);
+
+          charIndex++;
+        }
+
+        wordEl.appendChild(wordBlock);
+
+        if (wIdx < words.length - 1) {
+          charIndex++; // индекс для пробела
+        }
+      });
+
+      updateTilesSelection();
+    }
+
+    function updateTilesSelection() {
+      const tiles = wordEl.querySelectorAll('.tile');
+      const selectedLetter = currentWord[selectedTileIndex];
+      const selectedCode = cipherMap[selectedLetter];
+
+      tiles.forEach((tile) => {
+        const idx = parseInt(tile.dataset.index);
+        const code = parseInt(tile.dataset.code);
+        
+        tile.classList.remove('selected', 'matching');
+
+        if (idx === selectedTileIndex) {
+          tile.classList.add('selected');
+        } else if (code === selectedCode && !tile.classList.contains('correct')) {
+          tile.classList.add('matching');
+        }
+      });
+    }
+
+    function renderKeyboard() {
+      keyboardEl.innerHTML = '';
+
+      const rows = [
+        ["Й","Ц","У","К","Е","Н","Г","Ш","Щ","З","Х","Ъ"],
+        ["Ф","Ы","В","А","П","Р","О","Л","Д","Ж","Э"],
+        ["←","Я","Ч","С","М","И","Т","Ь","Б","Ю","→"]
+      ];
+
+      rows.forEach(rowKeys => {
+        const rowEl = document.createElement('div');
+        rowEl.className = 'kb-row';
+
+        rowKeys.forEach(key => {
+          const keyBtn = document.createElement('button');
+          keyBtn.className = 'key';
+
+          if (key === '←') {
+            keyBtn.textContent = '←';
+            keyBtn.classList.add('nav-key');
+            keyBtn.addEventListener('click', () => navigate(-1));
+          } else if (key === '→') {
+            keyBtn.textContent = '→';
+            keyBtn.classList.add('nav-key');
+            keyBtn.addEventListener('click', () => navigate(1));
+          } else {
+            keyBtn.textContent = key;
+            keyBtn.dataset.letter = key;
+            keyBtn.addEventListener('click', () => handleInputLetter(key));
+          }
+
+          rowEl.appendChild(keyBtn);
+        });
+
+        keyboardEl.appendChild(rowEl);
+      });
+    }
+
+    function updateKeyboardUI() {
+      levelIndicator.textContent = `Уровень ${currentLevelIdx + 1}/${LEVELS.length}`;
+
+      const keyBtns = keyboardEl.querySelectorAll('.key[data-letter]');
+      const guessedLetters = Object.values(userGuesses);
+
+      keyBtns.forEach(btn => {
+        const letter = btn.dataset.letter;
+        const isInWord = currentWord.includes(letter);
+        const isGuessed = guessedLetters.includes(letter);
+
+        btn.classList.remove('in-word', 'correct');
+
+        if (!isInWord) {
+          btn.disabled = true;
+        } else if (isGuessed) {
+          btn.disabled = false;
+          btn.classList.add('correct');
+        } else {
+          btn.disabled = false;
+          btn.classList.add('in-word');
+        }
+      });
+    }
+
+    function updateMistakesUI() {
+      errorsIndicator.textContent = `Ошибки: ${mistakes} / ${MAX_MISTAKES}`;
+    }
+
+    function updateHintUI() {
+      const valText = isUnlimitedHints ? "∞" : hintsCount;
+      hintBtn.textContent = `💡 ${valText}`;
+      hintBtn.disabled = (!isUnlimitedHints && hintsCount <= 0);
+    }
+
+    function renderShopUI() {
+      const balanceBox = document.getElementById('shop-balance-box');
+      const normalContent = document.getElementById('shop-normal-content');
+      const unlimitedContent = document.getElementById('shop-unlimited-content');
+
+      if (isUnlimitedHints) {
+        balanceBox.innerHTML = `У вас: <strong style="font-size:1.4rem;">∞</strong> подсказок`;
+        normalContent.style.display = 'none';
+        unlimitedContent.style.display = 'block';
+      } else {
+        balanceBox.innerHTML = `У вас: <span id="shop-hints-val">${hintsCount}</span> 💡`;
+        normalContent.style.display = 'flex';
+        unlimitedContent.style.display = 'none';
+      }
+    }
+
+    function addHints(val) {
+      if (isUnlimitedHints) return;
+      hintsCount += val;
+      updateHintUI();
+      renderShopUI();
+    }
+
+    function buyHints(val) {
+      addHints(val);
+      showToast(`Куплено: +${val} подсказок!`);
+    }
+
+    function buyUnlimitedHints() {
+      isUnlimitedHints = true;
+      updateHintUI();
+      renderShopUI();
+      showToast("Безлимит подсказок активирован!");
+    }
+
+    function buyRemoveAds() { showToast("Реклама отключена!"); }
+
+    function showToast(text) {
+      const toast = document.getElementById('toast');
+      toast.textContent = text;
+      toast.classList.add('active');
+      setTimeout(() => toast.classList.remove('active'), 2500);
+    }
+
+    function useHint() {
+      if (!isUnlimitedHints && hintsCount <= 0) return;
+
+      const targetChar = currentWord[selectedTileIndex];
+      if (targetChar === ' ') return;
+
+      const targetCode = cipherMap[targetChar];
+
+      if (userGuesses[targetCode] !== targetChar) {
+        userGuesses[targetCode] = targetChar;
+        if (!isUnlimitedHints) hintsCount--;
+        updateHintUI();
+        renderWord();
+        updateKeyboardUI();
+
+        if (checkWin()) showGameOverModal(true);
+        else advanceToNextEmpty();
+      } else {
+        const firstEmptyIdx = getFirstUnrevealedIndex();
+        if (firstEmptyIdx !== -1) {
+          selectedTileIndex = firstEmptyIdx;
+          const newChar = currentWord[selectedTileIndex];
+          const newCode = cipherMap[newChar];
+          userGuesses[newCode] = newChar;
+          if (!isUnlimitedHints) hintsCount--;
+          updateHintUI();
+          renderWord();
+          updateKeyboardUI();
+
+          if (checkWin()) showGameOverModal(true);
+          else advanceToNextEmpty();
+        }
+      }
+    }
+
+    function navigate(direction) {
+      let newIndex = selectedTileIndex + direction;
+
+      if (newIndex < 0) newIndex = currentWord.length - 1;
+      if (newIndex >= currentWord.length) newIndex = 0;
+
+      if (currentWord[newIndex] === ' ') {
+        selectedTileIndex = newIndex;
+        navigate(direction);
+      } else {
+        selectedTileIndex = newIndex;
+        updateTilesSelection();
+      }
+    }
+
+    function handleInputLetter(letter) {
+      if (!currentWord.includes(letter)) return;
+
+      const targetChar = currentWord[selectedTileIndex];
+      const targetCode = cipherMap[targetChar];
+
+      if (letter === targetChar) {
+        userGuesses[targetCode] = letter;
+        renderWord();
+        updateKeyboardUI();
+
+        if (checkWin()) showGameOverModal(true);
+        else advanceToNextEmpty();
+      } else {
+        mistakes++;
+        updateMistakesUI();
+
+        const currentTile = wordEl.querySelector(`.tile[data-index="${selectedTileIndex}"]`);
+        if (currentTile) {
+          currentTile.classList.add('error-shake');
+          setTimeout(() => currentTile.classList.remove('error-shake'), 400);
+        }
+
+        if (mistakes >= MAX_MISTAKES) {
+          setTimeout(() => showGameOverModal(false), 200);
+        }
+      }
+    }
+
+    function advanceToNextEmpty() {
+      for (let i = 1; i <= currentWord.length; i++) {
+        const nextIdx = (selectedTileIndex + i) % currentWord.length;
+        if (currentWord[nextIdx] === ' ') continue;
+
+        const code = cipherMap[currentWord[nextIdx]];
+        if (userGuesses[code] !== currentWord[nextIdx]) {
+          selectedTileIndex = nextIdx;
+          updateTilesSelection();
+          return;
+        }
+      }
+    }
+
+    function handlePhysicalKey(e) {
+      if (document.querySelector('.modal-overlay.active')) return;
+
+      const key = e.key.toUpperCase();
+
+      if (e.key === 'ArrowLeft') navigate(-1);
+      else if (e.key === 'ArrowRight') navigate(1);
+      else if (ALPHABET.includes(key)) handleInputLetter(key);
+      else if (key === 'Ё') handleInputLetter('Е');
+    }
+
+    function checkWin() {
+      for (let i = 0; i < currentWord.length; i++) {
+        if (currentWord[i] === ' ') continue;
+        const code = cipherMap[currentWord[i]];
+        if (userGuesses[code] !== currentWord[i]) return false;
+      }
+      return true;
+    }
+
+    // Рендер меню уровней
+    function renderLevelsGrid() {
+      const grid = document.getElementById('levels-grid');
+      document.getElementById('levels-subtitle').textContent = `Пройдено ${completedLevels.size} из ${LEVELS.length}`;
+      grid.innerHTML = '';
+
+      LEVELS.forEach((lvl, idx) => {
+        const card = document.createElement('div');
+        card.className = 'level-card';
+        card.textContent = lvl.id;
+
+        const isCompleted = completedLevels.has(idx);
+        const isUnlocked = idx === 0 || isCompleted || completedLevels.has(idx - 1);
+
+        if (isCompleted) {
+          card.classList.add('completed');
+        }
+
+        if (idx === currentLevelIdx) {
+          card.classList.add('active');
+        }
+
+        if (!isUnlocked) {
+          card.classList.add('locked');
+        } else {
+          card.addEventListener('click', () => {
+            returnModalFromLevels = null; // При выборе уровня сбрасываем заблокированный возврат
+            closeModal(modalLevels);
+            closeModal(modalGameOver);
+            loadLevel(idx);
+          });
+        }
+
+        grid.appendChild(card);
+      });
+    }
+
+    function showGameOverModal(isWin) {
+      const titleEl = document.getElementById('gameover-title');
+      const starsEl = document.getElementById('gameover-stars');
+      const descEl = document.getElementById('gameover-desc');
+      const actionBtn = document.getElementById('btn-gameover-action');
+
+      if (isWin) {
+        completedLevels.add(currentLevelIdx);
+        addHints(1);
+
+        // Расчет количества звёзд (3 минус ошибки)
+        const starCount = Math.max(1, 3 - mistakes);
+        let starsHtml = '';
+        for (let i = 0; i < 3; i++) {
+          if (i < starCount) {
+            starsHtml += '<span class="star-active">★</span>';
+          } else {
+            starsHtml += '<span class="star-inactive">★</span>';
+          }
+        }
+
+        titleEl.textContent = "Разгадано!";
+        titleEl.style.color = "#10b981";
+        starsEl.style.display = "block";
+        starsEl.innerHTML = starsHtml;
+        descEl.textContent = `«${currentWord}»`;
+
+        if (currentLevelIdx < LEVELS.length - 1) {
+          actionBtn.textContent = "Дальше";
+          actionBtn.onclick = () => {
+            closeModal(modalGameOver);
+            loadLevel(currentLevelIdx + 1);
+          };
+        } else {
+          actionBtn.textContent = "Пройти заново";
+          actionBtn.onclick = () => {
+            closeModal(modalGameOver);
+            loadLevel(0);
+          };
+        }
+      } else {
+        titleEl.textContent = "Уровень провален!";
+        titleEl.style.color = "var(--danger-color)";
+        starsEl.style.display = "none";
+        descEl.textContent = `Вы совершили ${MAX_MISTAKES} ошибки.`;
+        actionBtn.textContent = "Попробовать снова";
+        actionBtn.onclick = () => {
+          closeModal(modalGameOver);
+          loadLevel(currentLevelIdx);
+        };
+      }
+
+      openModal(modalGameOver);
+    }
+
+    window.addEventListener('DOMContentLoaded', initGame);
+  </script>
+</body>
+</html>
