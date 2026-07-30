@@ -35,7 +35,7 @@
       background-color: var(--bg-color);
       color: var(--text-color);
       min-height: 100vh;
-      min-height: 100dvh; /* Поддержка мобильной высоты экрана */
+      min-height: 100dvh;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -112,7 +112,6 @@
       border-color: rgba(239, 68, 68, 0.4);
     }
 
-    /* Адаптация шапки под мобильные телефоны */
     @media (max-width: 520px) {
       header {
         flex-direction: column;
@@ -159,18 +158,20 @@
 
     .crypto-word {
       display: flex;
-      gap: 8px;
+      gap: 6px;
       justify-content: center;
       flex-wrap: wrap;
-      padding: 5px;
+      padding: 5px 0;
       width: 100%;
+      max-width: 100%;
     }
 
     .word-block {
       display: flex;
-      gap: 4px;
-      margin: 2px 2px;
-      flex-wrap: nowrap;
+      gap: 3px;
+      margin: 2px;
+      flex-wrap: wrap;
+      justify-content: center;
     }
 
     .tile-wrapper {
@@ -179,17 +180,16 @@
       align-items: center;
     }
 
-    /* Динамический размер плиток под мобильные экраны */
     .tile {
-      width: clamp(30px, 7.5vw, 42px);
-      height: clamp(40px, 10vw, 52px);
+      width: clamp(18px, 5.2vw, 42px);
+      height: clamp(28px, 7.5vw, 52px);
       background: var(--tile-bg);
       border: 2px solid var(--tile-border);
-      border-radius: 6px;
+      border-radius: 5px;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: clamp(1rem, 4vw, 1.4rem);
+      font-size: clamp(0.75rem, 3.2vw, 1.4rem);
       font-weight: 700;
       color: var(--text-color);
       cursor: pointer;
@@ -238,13 +238,13 @@
     }
 
     .cipher-code {
-      margin-top: 4px;
-      font-size: clamp(0.65rem, 2.5vw, 0.85rem);
+      margin-top: 2px;
+      font-size: clamp(0.55rem, 2vw, 0.85rem);
       font-weight: 700;
       color: var(--subtext-color);
     }
 
-    /* Блок клавиатуры и подсказки */
+    /* Блок клавиатуры */
     .keyboard-wrapper {
       width: 100%;
       max-width: 650px;
@@ -406,7 +406,6 @@
       margin-top: -8px;
     }
 
-    /* Кнопки */
     .btn-action, .btn-secondary, .btn-blue {
       touch-action: manipulation;
       padding: 12px;
@@ -425,7 +424,6 @@
 
     .btn-action:active, .btn-secondary:active, .btn-blue:active { transform: scale(0.98); }
 
-    /* ПРАВИЛА */
     .rules-list {
       list-style: none;
       display: flex;
@@ -452,7 +450,6 @@
 
     .rules-list strong { color: #fff; }
 
-    /* МЕНЮ УРОВНЕЙ */
     .levels-grid {
       display: grid;
       grid-template-columns: repeat(5, 1fr);
@@ -498,7 +495,6 @@
       border-color: var(--tile-border);
     }
 
-    /* ЗВЕЗДЫ */
     .stars-display {
       font-size: 2.2rem;
       margin: -5px 0 5px 0;
@@ -507,7 +503,6 @@
     .star-active { color: var(--gold-color); }
     .star-inactive { color: var(--tile-border); }
 
-    /* МАГАЗИН */
     .shop-balance {
       background: rgba(251, 191, 36, 0.1);
       border: 1px solid rgba(251, 191, 36, 0.3);
@@ -660,7 +655,6 @@
         У вас: <span id="shop-hints-val">3</span> 💡
       </div>
 
-      <!-- Вариант меню ДО покупки безлимита -->
       <div id="shop-normal-content" style="display: flex; flex-direction: column; gap: 10px;">
         <button class="shop-item-btn blue" id="shop-watch-ad">
           Смотреть рекламу · +3 💡
@@ -689,7 +683,6 @@
         </div>
       </div>
 
-      <!-- Вариант меню ПОСЛЕ покупки безлимита -->
       <div id="shop-unlimited-content" style="display: none; text-align: center; margin: 10px 0;">
         <p style="color: var(--subtext-color); font-size: 0.95rem; font-weight: 600;">
           Безлимит подсказок активен ✓
@@ -717,7 +710,6 @@
   <div class="toast" id="toast">Покупка успешна!</div>
 
   <script>
-    // 10 Уровней
     const LEVELS = [
       { id: 1, word: "ГОЛОВОЛОМКА", revealCount: 2 },
       { id: 2, word: "ШИФРОВАНИЕ", revealCount: 2 },
@@ -743,21 +735,16 @@
     let selectedTileIndex = 0;
     let mistakes = 0;
 
-    // Подсказки
     let hintsCount = 3;
     let isUnlimitedHints = false;
-
-    // Навигация между модальными окнами
     let returnModalFromLevels = null;
 
-    // DOM Элементы
     const wordEl = document.getElementById('crypto-word');
     const keyboardEl = document.getElementById('keyboard');
     const levelIndicator = document.getElementById('level-indicator');
     const errorsIndicator = document.getElementById('errors-indicator');
     const hintBtn = document.getElementById('hint-btn');
 
-    // Модалки
     const modalRules = document.getElementById('modal-rules');
     const modalLevels = document.getElementById('modal-levels');
     const modalShop = document.getElementById('modal-shop');
@@ -767,7 +754,6 @@
       renderKeyboard();
       loadLevel(currentLevelIdx);
 
-      // Навигация из шапки
       document.getElementById('btn-open-rules').addEventListener('click', () => openModal(modalRules));
       document.getElementById('btn-open-levels').addEventListener('click', () => {
         returnModalFromLevels = null; 
@@ -776,11 +762,9 @@
       });
       document.getElementById('btn-open-shop').addEventListener('click', () => { renderShopUI(); openModal(modalShop); });
 
-      // Закрытие модалок
       document.getElementById('btn-close-rules').addEventListener('click', () => closeModal(modalRules));
       document.getElementById('btn-close-shop').addEventListener('click', () => closeModal(modalShop));
 
-      // Кнопка "Закрыть" в меню уровней
       document.getElementById('btn-close-levels').addEventListener('click', () => {
         closeModal(modalLevels);
         if (returnModalFromLevels) {
@@ -789,14 +773,12 @@
         }
       });
 
-      // Переход из "Уровни" в "Магазин"
       document.getElementById('btn-levels-to-shop').addEventListener('click', () => {
         closeModal(modalLevels);
         renderShopUI();
         openModal(modalShop);
       });
 
-      // Нажатие на "Уровни" из экрана победы / поражения
       document.getElementById('btn-gameover-levels').addEventListener('click', () => {
         returnModalFromLevels = modalGameOver;
         closeModal(modalGameOver);
@@ -804,7 +786,6 @@
         openModal(modalLevels);
       });
 
-      // Реклама
       document.getElementById('shop-watch-ad').addEventListener('click', () => {
         addHints(3);
         showToast("Просмотр рекламы: +3 💡");
